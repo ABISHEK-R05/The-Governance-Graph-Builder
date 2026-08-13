@@ -1,0 +1,36 @@
+{
+  "runs": [
+    {
+      "run_id": "run_a1b2c3d4",
+      "agent_id": "agent_complex",
+      "timestamp": "2026-08-13T10:00:00Z",
+      "tool_invocations": [
+        {
+          "tool_id": "tool_sql_executor",
+          "timestamp": "2026-08-13T10:00:01Z",
+          "status": "success",
+          "duration_ms": 345
+        },
+        {
+          "tool_id": "tool_data_pipeline",
+          "timestamp": "2026-08-13T10:00:05Z",
+          "status": "error",
+          "duration_ms": 1200
+        }
+      ]
+    },
+    {
+      "run_id": "run_e5f6g7h8",
+      "agent_id": "agent_simple",
+      "timestamp": "2026-08-13T10:05:00Z",
+      "tool_invocations": [
+        {
+          "tool_id": "tool_websearch",
+          "timestamp": "2026-08-13T10:05:02Z",
+          "status": "success",
+          "duration_ms": 850
+        }
+      ]
+    }
+  ]
+}

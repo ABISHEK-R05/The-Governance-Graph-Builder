@@ -42,3 +42,13 @@ class BlastRadiusResponse(BaseModel):
 
 class AgentConfigUpload(BaseModel):
     config: Dict[str, Any]
+
+class NLQueryRequest(BaseModel):
+    query: str
+
+class LogStreamPayload(BaseModel):
+    run_id: str
+    agent_id: str
+    timestamp: str
+    tool_invocations: List[Dict[str, Any]]
+

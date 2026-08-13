@@ -82,28 +82,53 @@ class IngestionService:
                 pass
 
     def ingest_runtime_logs(self, logs_path: str):
-        with open(logs_path, 'r', encoding='utf-8') as f:
+        path = Path(logs_path)
+        if not path.exists():
+            return
+            
+        with open(path, 'r', encoding='utf-8') as f:
             data = json.load(f)
-
-        # Handle both single-run and multi-run formats
-        runs = data.get("runs", [data] if "agent_id" in data else [])
-
+            
+        runs = data.get("runs", [])
         for run in runs:
-            agent_id = run.get("agent_id")
-            if not agent_id:
-                continue
+            self.ingest_single_run_log(run)
 
-            for inv in run.get("tool_invocations", []):
-                tool_id = inv.get("tool_id")
-                if tool_id:
-                    if not self.graph.get_node(tool_id):
-                        self.graph.add_typed_node(tool_id, "Tool", id=tool_id)
-                    if not self.graph.get_node(agent_id):
-                        self.graph.add_typed_node(agent_id, "Agent", id=agent_id)
-                    try:
-                        self.graph.add_typed_edge(tool_id, agent_id, "INVOKED_AT_RUNTIME", timestamp=inv.get("timestamp"), status=inv.get("status"))
-                    except ValueError:
-                        pass
+    def ingest_single_run_log(self, run: dict) -> dict:
+        """Ingest a single run log and return the graph deltas (new edges)."""
+        agent_id = run.get("agent_id")
+        invocations = run.get("tool_invocations", [])
+        
+        delta_edges = []
+        
+        for inv in invocations:
+            tool_id = inv.get("tool_id")
+            if tool_id and agent_id:
+                attrs = {
+                    "timestamp": inv.get("timestamp"),
+                    "status": inv.get("status"),
+                    "duration_ms": inv.get("duration_ms")
+                }
+                
+                # Auto-create nodes if they don't exist (useful if graph was cleared)
+                if not self.graph.get_node(agent_id):
+                    self.graph.add_typed_node(agent_id, "Agent", name=agent_id)
+                if not self.graph.get_node(tool_id):
+                    self.graph.add_typed_node(tool_id, "Tool", name=tool_id)
+                    
+                try:
+                    self.graph.add_typed_edge(tool_id, agent_id, "INVOKED_AT_RUNTIME", **attrs)
+                    # Create delta format for frontend
+                    delta_edges.append({
+                        "from": tool_id,
+                        "to": agent_id,
+                        "label": "INVOKED_AT_RUNTIME",
+                        "arrows": "to",
+                        "title": f"<b>relationship</b>: INVOKED_AT_RUNTIME<br><b>timestamp</b>: {attrs['timestamp']}<br><b>status</b>: {attrs['status']}"
+                    })
+                except ValueError:
+                    pass
+                    
+        return {"nodes": [], "edges": delta_edges}
 
     def ingest_policies(self, policies_path: str):
         with open(policies_path, 'r', encoding='utf-8') as f:

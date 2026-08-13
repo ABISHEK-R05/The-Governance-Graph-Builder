@@ -13,17 +13,17 @@ const state = {
     stats: null
 };
 
-// Colors matching CSS
+// Colors matching the new light professional theme
 const COLORS = {
-    user: '#6366f1',
-    agent: '#8b5cf6',
-    model: '#ec4899',
-    tool: '#f59e0b',
-    datasource: '#10b981',
-    policy: '#3b82f6',
-    danger: '#ef4444',
-    text: '#e2e8f0',
-    edge: '#3a3a5c'
+    user: '#4f46e5',
+    agent: '#7c3aed',
+    model: '#db2777',
+    tool: '#d97706',
+    datasource: '#059669',
+    policy: '#2563eb',
+    danger: '#dc2626',
+    text: '#111827',
+    edge: '#9ca3af'
 };
 
 // DOM Elements
@@ -33,6 +33,7 @@ const els = {
     queryTarget: document.getElementById('query-target'),
     queryInputGroup: document.getElementById('query-input-group'),
     btnExecute: document.getElementById('btn-execute-query'),
+    btnSimulate: document.getElementById('btn-simulate-live'),
     resultsArea: document.getElementById('query-results'),
     
     detailPanel: document.getElementById('detail-panel'),
@@ -47,8 +48,9 @@ const els = {
     uploadModal: document.getElementById('upload-modal'),
     btnCloseModal: document.getElementById('btn-close-modal'),
     dropZone: document.getElementById('drop-zone'),
-    configTextarea: document.getElementById('config-textarea'),
-    btnIngest: document.getElementById('btn-ingest'),
+    fileInput: document.getElementById('file-input'),
+    btnIngestConfig: document.getElementById('btn-ingest-config'),
+    btnIngestLog: document.getElementById('btn-ingest-log'),
     
     toastContainer: document.getElementById('toast-container'),
     
@@ -66,6 +68,7 @@ async function initializeApp() {
     try {
         await fetchStats();
         await fetchGraph();
+        initWebSocket();
     } catch (err) {
         showToast('Failed to initialize application', 'error');
         console.error(err);
@@ -103,19 +106,69 @@ async function fetchStats() {
     }
 }
 
+let ws = null;
+function initWebSocket() {
+    if (ws) return;
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    ws = new WebSocket(`${protocol}//${window.location.host}/api/ws/graph`);
+    
+    ws.onmessage = (event) => {
+        const msg = JSON.parse(event.data);
+        if (msg.event === 'graph_updated') {
+            const deltas = msg.data;
+            if (deltas.edges && deltas.edges.length > 0) {
+                const visEdges = deltas.edges.map(e => ({
+                    from: e.from,
+                    to: e.to,
+                    label: e.label || '',
+                    arrows: e.arrows || 'to',
+                    title: e.title || '',
+                    color: { color: COLORS.danger, highlight: COLORS.danger },
+                    dashes: true,
+                    width: 3,
+                    font: { size: 12, color: COLORS.danger, align: 'top' }
+                }));
+                state.edges.add(visEdges);
+                
+                // Highlight the involved nodes to draw attention
+                const involvedNodes = [];
+                visEdges.forEach(e => {
+                    involvedNodes.push(e.from, e.to);
+                });
+                highlightNodes([...new Set(involvedNodes)], COLORS.danger, false);
+                
+                // Temporarily bounce physics to make the new connections obvious
+                if (state.network) {
+                    state.network.setOptions({ physics: { enabled: true } });
+                    setTimeout(() => {
+                        state.network.setOptions({ physics: { enabled: false } });
+                    }, 2000);
+                }
+                
+                showToast(`Live update: ${visEdges.length} new invocations tracked`, 'success');
+            }
+        }
+    };
+    
+    ws.onclose = () => {
+        ws = null;
+        setTimeout(initWebSocket, 5000); // Reconnect
+    };
+}
+
 async function executeQuery() {
+    showLoading(true);
     const type = els.queryType.value;
     const target = els.queryTarget.value.trim();
     
     if (type !== 'orphan-agents' && !target) {
         showToast('Please specify a Target ID', 'error');
+        showLoading(false);
         return;
     }
     
-    showLoading(true);
     try {
-        let res, data;
-        let queryName = '';
+        let res, data, queryName;
         
         switch (type) {
             case 'agent-tools':
@@ -141,7 +194,7 @@ async function executeQuery() {
         }
         
         if (!res.ok) throw new Error('Query failed');
-        data = await res.json();
+        if (!data) data = await res.json();
         
         displayResults(queryName, data, type);
         
@@ -226,17 +279,33 @@ function initGraph(data) {
     });
     
     // Backend sends {from, to, label, arrows, title}
-    const visEdges = data.edges.map(e => ({
-        from: e.from,
-        to: e.to,
-        label: e.label || '',
-        arrows: e.arrows || 'to',
-        title: e.title || '',
-        font: { size: 10, color: COLORS.text, align: 'middle' }
-    }));
-    
     state.nodes = new vis.DataSet(visNodes);
-    state.edges = new vis.DataSet(visEdges);
+    state.edges = new vis.DataSet(data.edges.map(e => {
+        // If it's a runtime log edge, style it to stand out
+        if (e.label === 'INVOKED_AT_RUNTIME') {
+            return {
+                from: e.from,
+                to: e.to,
+                label: e.label || '',
+                arrows: e.arrows || 'to',
+                title: e.title || '',
+                color: { color: COLORS.danger, highlight: COLORS.danger },
+                dashes: true,
+                width: 2,
+                font: { size: 10, color: COLORS.danger, align: 'top' }
+            };
+        }
+        // Otherwise normal edge styling
+        return {
+            from: e.from,
+            to: e.to,
+            label: e.label || '',
+            arrows: e.arrows || 'to',
+            title: e.title || '',
+            font: { size: 10, color: COLORS.text, align: 'middle' },
+            color: { color: COLORS.edge }
+        };
+    }));
     
     const networkData = {
         nodes: state.nodes,
@@ -544,55 +613,123 @@ function clearHighlights() {
 // ==========================================
 // EVENT LISTENERS SETUP
 // ==========================================
+let uploadedFile = null;
 
 function setupEventListeners() {
-    // Query Setup
     els.queryType.addEventListener('change', triggerTypeChange);
-    
     els.btnExecute.addEventListener('click', executeQuery);
     
-    // Header Buttons
-    els.btnReload.addEventListener('click', reloadData);
-    
-    els.btnUpload.addEventListener('click', () => {
-        els.uploadModal.classList.remove('hidden');
+    els.btnSimulate.addEventListener('click', async () => {
+        showToast('Simulation started. Watch the graph for live updates.', 'success');
+        try {
+            await fetch('/api/simulate', { method: 'POST' });
+        } catch (e) {
+            console.error(e);
+        }
     });
     
     // Detail Panel
     els.btnCloseDetails.addEventListener('click', closeDetailPanel);
     
-    // Modal
+    // Header Buttons
+    els.btnReload.addEventListener('click', reloadData);
+    
+    els.btnUpload.addEventListener('click', () => {
+        els.uploadModal.style.display = 'flex';
+        uploadedFile = null;
+        els.btnIngestConfig.disabled = true;
+        els.btnIngestLog.disabled = true;
+        els.dropZone.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i><p>Drag & drop JSON file here or click to browse</p>';
+    });
+    
     els.btnCloseModal.addEventListener('click', () => {
-        els.uploadModal.classList.add('hidden');
+        els.uploadModal.style.display = 'none';
     });
     
-    els.btnIngest.addEventListener('click', () => {
-        const content = els.configTextarea.value.trim();
-        if (content) uploadConfig(content);
+    // File Upload Handlers
+    els.dropZone.addEventListener('click', () => {
+        if(els.fileInput) els.fileInput.click();
     });
     
-    // Drag and Drop
+    if(els.fileInput) {
+        els.fileInput.addEventListener('change', (e) => {
+            if(e.target.files.length > 0) {
+                handleFileSelection(e.target.files[0]);
+            }
+        });
+    }
+    
     els.dropZone.addEventListener('dragover', (e) => {
         e.preventDefault();
-        els.dropZone.classList.add('dragover');
+        els.dropZone.style.borderColor = 'var(--color-primary)';
     });
-    
     els.dropZone.addEventListener('dragleave', (e) => {
         e.preventDefault();
-        els.dropZone.classList.remove('dragover');
+        els.dropZone.style.borderColor = 'var(--border-color)';
     });
-    
     els.dropZone.addEventListener('drop', (e) => {
         e.preventDefault();
-        els.dropZone.classList.remove('dragover');
-        
-        if (e.dataTransfer.files.length) {
-            const file = e.dataTransfer.files[0];
-            const reader = new FileReader();
-            reader.onload = (event) => {
-                els.configTextarea.value = event.target.result;
-            };
-            reader.readAsText(file);
+        els.dropZone.style.borderColor = 'var(--border-color)';
+        if(e.dataTransfer.files.length > 0) {
+            handleFileSelection(e.dataTransfer.files[0]);
+        }
+    });
+
+    function handleFileSelection(file) {
+        if(!file.name.endsWith('.json')) {
+            showToast('Only JSON files are supported', 'error');
+            return;
+        }
+        uploadedFile = file;
+        els.dropZone.innerHTML = `<i class="fa-solid fa-file-check" style="color: var(--color-success)"></i><p>Selected: ${file.name}</p>`;
+        els.btnIngestConfig.disabled = false;
+        els.btnIngestLog.disabled = false;
+    }
+    
+    els.btnIngestConfig.addEventListener('click', async () => {
+        if(!uploadedFile) return;
+        showLoading(true);
+        try {
+            const text = await uploadedFile.text();
+            const config = JSON.parse(text);
+            const res = await fetch('/api/ingest/agent-config', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ config })
+            });
+            if (!res.ok) throw new Error('Failed to ingest config');
+            
+            showToast('Configuration ingested successfully', 'success');
+            els.uploadModal.style.display = 'none';
+            await fetchStats();
+            await fetchGraph();
+        } catch (err) {
+            showToast(err.message, 'error');
+        } finally {
+            showLoading(false);
+        }
+    });
+    
+    els.btnIngestLog.addEventListener('click', async () => {
+        if(!uploadedFile) return;
+        showLoading(true);
+        try {
+            const formData = new FormData();
+            formData.append('file', uploadedFile);
+            const res = await fetch('/api/ingest/log-file', {
+                method: 'POST',
+                body: formData
+            });
+            if (!res.ok) throw new Error('Failed to ingest logs');
+            
+            showToast('Logs ingested successfully', 'success');
+            els.uploadModal.style.display = 'none';
+            await fetchStats();
+            await fetchGraph();
+        } catch (err) {
+            showToast(err.message, 'error');
+        } finally {
+            showLoading(false);
         }
     });
 }

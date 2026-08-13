@@ -1,12 +1,34 @@
-from fastapi import APIRouter, HTTPException, Body
+from fastapi import APIRouter, HTTPException, Body, WebSocket, WebSocketDisconnect
 from typing import Dict, Any
 from api.models import (
     GraphResponse, StatsResponse, QueryResultResponse,
-    BlastRadiusResponse, AgentConfigUpload
+    BlastRadiusResponse, AgentConfigUpload, LogStreamPayload
 )
+from fastapi import UploadFile, File
 import json
 import tempfile
 import os
+
+class ConnectionManager:
+    def __init__(self):
+        self.active_connections: list[WebSocket] = []
+
+    async def connect(self, websocket: WebSocket):
+        await websocket.accept()
+        self.active_connections.append(websocket)
+
+    def disconnect(self, websocket: WebSocket):
+        if websocket in self.active_connections:
+            self.active_connections.remove(websocket)
+
+    async def broadcast(self, message: dict):
+        for connection in self.active_connections:
+            try:
+                await connection.send_json(message)
+            except Exception:
+                pass
+
+manager = ConnectionManager()
 
 def create_router(graph, ingestion_service, query_engine):
     router = APIRouter()
@@ -84,6 +106,74 @@ def create_router(graph, ingestion_service, query_engine):
             with os.fdopen(fd, 'w') as f:
                 json.dump(payload.config, f)
             ingestion_service.reingest_agent_config(temp_path)
+        finally:
+            os.remove(temp_path)
+            
+        return graph.get_stats()
+
+    @router.websocket("/api/ws/graph")
+    async def websocket_endpoint(websocket: WebSocket):
+        await manager.connect(websocket)
+        try:
+            while True:
+                await websocket.receive_text()
+        except WebSocketDisconnect:
+            manager.disconnect(websocket)
+
+    @router.post("/api/ingest/logs/stream")
+    async def stream_logs(payload: LogStreamPayload):
+        """Ingest live logs and broadcast deltas"""
+        deltas = ingestion_service.ingest_single_run_log(payload.model_dump())
+        await manager.broadcast({
+            "event": "graph_updated",
+            "data": deltas
+        })
+        return {"status": "success", "deltas": deltas}
+
+    @router.post("/api/simulate")
+    async def simulate_live_activity():
+        """Trigger the simulation script logic directly from the backend"""
+        import asyncio
+        import uuid
+        import datetime
+        
+        async def run_sim():
+            def create_log(agent_id, tool_id):
+                return {
+                    "run_id": f"run_{uuid.uuid4().hex[:8]}",
+                    "agent_id": agent_id,
+                    "timestamp": datetime.datetime.utcnow().isoformat() + "Z",
+                    "tool_invocations": [
+                        {
+                            "tool_id": tool_id,
+                            "timestamp": datetime.datetime.utcnow().isoformat() + "Z",
+                            "status": "success",
+                            "duration_ms": 120
+                        }
+                    ]
+                }
+            
+            # Send 3 logs with delays
+            for agent, tool in [("agent_complex", "tool_sql_executor"), 
+                              ("agent_complex", "tool_chart_generator"), 
+                              ("agent_simple", "tool_websearch")]:
+                deltas = ingestion_service.ingest_single_run_log(create_log(agent, tool))
+                await manager.broadcast({"event": "graph_updated", "data": deltas})
+                await asyncio.sleep(2)
+                
+        asyncio.create_task(run_sim())
+        return {"status": "Simulation started in background"}
+
+    @router.post("/api/ingest/log-file", response_model=StatsResponse)
+    async def upload_log_file(file: UploadFile = File(...)):
+        """Upload a runtime log file and ingest it"""
+        graph.clear() # Clear existing mock data before ingesting log
+        fd, temp_path = tempfile.mkstemp(suffix=".json")
+        try:
+            content = await file.read()
+            with os.fdopen(fd, 'wb') as f:
+                f.write(content)
+            ingestion_service.ingest_runtime_logs(temp_path)
         finally:
             os.remove(temp_path)
             

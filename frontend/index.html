@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Governance Graph Builder — Agent Governance Dashboard">
-    <title>Governance Graph Builder — Agent Governance Dashboard</title>
+    <meta name="description" content="AgentTrace — AI Governance & Observability">
+    <title>AgentTrace - AI Governance & Observability</title>
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,13 +25,13 @@
         <!-- HEADER BAR -->
         <header class="header-bar">
             <div class="header-left">
-                <span class="app-icon">🔮</span>
-                <h1 class="app-title">Governance Graph Builder</h1>
+                <div class="app-icon" style="color: var(--color-primary); font-size: 20px;">
+                    <i class="fa-solid fa-network-wired"></i>
+                </div>
+                <h1 class="app-title">AgentTrace</h1>
             </div>
             <div class="header-right">
-                <button id="btn-upload-config" class="btn btn-secondary">
-                    <i class="fa-solid fa-file-upload"></i> Upload Config
-                </button>
+                <button id="btn-upload-config" class="btn btn-secondary"><i class="fa-solid fa-upload"></i> Upload</button>
                 <button id="btn-reload" class="btn btn-secondary">
                     <i class="fa-solid fa-arrows-rotate"></i> Reload Data
                 </button>
@@ -92,11 +92,11 @@
         <main class="main-content">
             <!-- QUERY PANEL -->
             <aside class="query-panel">
-                <div class="panel-header">
+                <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center;">
                     <h2><i class="fa-solid fa-magnifying-glass"></i> Query Engine</h2>
                 </div>
                 
-                <div class="query-controls">
+                <div class="query-controls" id="standard-query-container">
                     <div class="form-group">
                         <label for="query-type">Query Type</label>
                         <div class="select-wrapper">
@@ -115,9 +115,14 @@
                         <label for="query-target" id="query-target-label">Target ID</label>
                         <input type="text" id="query-target" placeholder="Select node or enter ID...">
                     </div>
-                    
+                </div>
+
+                <div class="query-controls">
                     <button id="btn-execute-query" class="btn btn-primary w-full">
                         Execute Query
+                    </button>
+                    <button id="btn-simulate-live" class="btn btn-secondary w-full" style="margin-top: 10px; border-color: var(--color-primary); color: var(--color-primary);">
+                        <i class="fa-solid fa-play"></i> Simulate Live Agent
                     </button>
                 </div>
 
@@ -173,19 +178,20 @@
         <div class="modal-backdrop"></div>
         <div class="modal-content">
             <div class="modal-header">
-                <h2>Upload Agent Configuration</h2>
+                <h2>Upload Configuration or Logs</h2>
                 <button id="btn-close-modal" class="btn-icon"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="modal-body">
-                <div id="drop-zone" class="drop-zone">
-                    <i class="fa-solid fa-cloud-arrow-up drop-icon"></i>
-                    <p>Drag and drop config JSON here</p>
-                    <p class="text-muted">or paste below</p>
+                <p>Upload a JSON file containing an Agent Configuration or a Runtime Log to ingest it into AgentTrace.</p>
+                <div class="drop-zone" id="drop-zone">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <p>Drag & drop JSON file here or click to browse</p>
+                    <input type="file" id="file-input" accept=".json" class="hidden">
                 </div>
-                <textarea id="config-textarea" placeholder="Paste your JSON configuration here..." rows="8"></textarea>
-            </div>
-            <div class="modal-footer">
-                <button id="btn-ingest" class="btn btn-primary w-full">Ingest Configuration</button>
+                <div style="margin-top: 15px; display: flex; gap: 10px;">
+                    <button id="btn-ingest-config" class="btn btn-primary w-full" disabled>Upload as Config</button>
+                    <button id="btn-ingest-log" class="btn btn-secondary w-full" disabled>Upload as Log</button>
+                </div>
             </div>
         </div>
     </div>
