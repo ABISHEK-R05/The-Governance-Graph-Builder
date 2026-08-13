@@ -101,6 +101,7 @@ def create_router(graph, ingestion_service, query_engine):
     @router.put("/api/ingest/agent-config", response_model=StatsResponse)
     async def put_agent_config(payload: AgentConfigUpload):
         """Accept AgentConfigUpload body, save to temp file, ingest, return updated stats"""
+        graph.clear()
         fd, temp_path = tempfile.mkstemp(suffix=".json")
         try:
             with os.fdopen(fd, 'w') as f:
@@ -178,5 +179,76 @@ def create_router(graph, ingestion_service, query_engine):
             os.remove(temp_path)
             
         return graph.get_stats()
+
+    @router.get("/api/sample-data")
+    async def get_sample_data():
+        """Return a sample agent config JSON for download"""
+        return {
+          "agent": {
+            "id": "agent_fraud_detector",
+            "name": "Fraud Detection Agent",
+            "version": "1.5.0",
+            "description": "Real-time fraud detection agent monitoring financial transactions and flagging suspicious activity",
+            "status": "active"
+          },
+          "owner": {
+            "id": "user_frank",
+            "name": "Frank Johnson",
+            "role": "Head of Risk",
+            "department": "Finance"
+          },
+          "models": [
+            {
+              "id": "model_llama3",
+              "name": "LLaMA 3 70B",
+              "provider": "Meta",
+              "version": "3.0",
+              "parameters": "70B"
+            }
+          ],
+          "tools": [
+            {
+              "id": "tool_transaction_monitor",
+              "name": "Transaction Monitor",
+              "type": "monitoring",
+              "permissions": "read",
+              "risk_level": "high"
+            },
+            {
+              "id": "tool_alert_dispatcher",
+              "name": "Alert Dispatcher",
+              "type": "notification",
+              "permissions": "write",
+              "risk_level": "medium"
+            }
+          ],
+          "data_sources": [
+            {
+              "id": "ds_payment_ledger",
+              "name": "Payment Ledger",
+              "type": "postgresql",
+              "sensitivity": "highly_confidential",
+              "owner": "finance_ops"
+            },
+            {
+              "id": "ds_fraud_rules_db",
+              "name": "Fraud Rules Database",
+              "type": "redis",
+              "sensitivity": "confidential",
+              "owner": "risk_team"
+            }
+          ],
+          "tool_data_access": [
+            {
+              "tool_id": "tool_transaction_monitor",
+              "datasource_id": "ds_payment_ledger"
+            },
+            {
+              "tool_id": "tool_transaction_monitor",
+              "datasource_id": "ds_fraud_rules_db"
+            }
+          ],
+          "policies": []
+        }
 
     return router
