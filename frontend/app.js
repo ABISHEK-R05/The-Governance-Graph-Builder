@@ -50,7 +50,6 @@ const els = {
     dropZone: document.getElementById('drop-zone'),
     fileInput: document.getElementById('file-input'),
     btnIngestConfig: document.getElementById('btn-ingest-config'),
-    btnIngestLog: document.getElementById('btn-ingest-log'),
     
     toastContainer: document.getElementById('toast-container'),
     
@@ -638,7 +637,6 @@ function setupEventListeners() {
         els.uploadModal.style.display = 'flex';
         uploadedFile = null;
         els.btnIngestConfig.disabled = true;
-        els.btnIngestLog.disabled = true;
         els.dropZone.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i><p>Drag & drop JSON file here or click to browse</p>';
     });
     
@@ -683,7 +681,6 @@ function setupEventListeners() {
         uploadedFile = file;
         els.dropZone.innerHTML = `<i class="fa-solid fa-file-check" style="color: var(--color-success)"></i><p>Selected: ${file.name}</p>`;
         els.btnIngestConfig.disabled = false;
-        els.btnIngestLog.disabled = false;
     }
     
     els.btnIngestConfig.addEventListener('click', async () => {
@@ -700,29 +697,6 @@ function setupEventListeners() {
             if (!res.ok) throw new Error('Failed to ingest config');
             
             showToast('Configuration ingested successfully', 'success');
-            els.uploadModal.style.display = 'none';
-            await fetchStats();
-            await fetchGraph();
-        } catch (err) {
-            showToast(err.message, 'error');
-        } finally {
-            showLoading(false);
-        }
-    });
-    
-    els.btnIngestLog.addEventListener('click', async () => {
-        if(!uploadedFile) return;
-        showLoading(true);
-        try {
-            const formData = new FormData();
-            formData.append('file', uploadedFile);
-            const res = await fetch('/api/ingest/log-file', {
-                method: 'POST',
-                body: formData
-            });
-            if (!res.ok) throw new Error('Failed to ingest logs');
-            
-            showToast('Logs ingested successfully', 'success');
             els.uploadModal.style.display = 'none';
             await fetchStats();
             await fetchGraph();
