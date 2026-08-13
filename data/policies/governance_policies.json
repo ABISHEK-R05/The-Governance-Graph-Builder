@@ -1,0 +1,50 @@
+{
+  "policies": [
+    {
+      "id": "policy_data_access",
+      "name": "Data Access Control Policy",
+      "type": "access_control",
+      "enforcement": "strict",
+      "description": "Governs which agents can access sensitive data sources. Requires explicit approval for confidential and above."
+    },
+    {
+      "id": "policy_rate_limiting",
+      "name": "API Rate Limiting Policy",
+      "type": "rate_limiting",
+      "enforcement": "moderate",
+      "description": "Limits tool invocation rates to prevent abuse. Max 100 calls/minute for low-risk, 20 calls/minute for high-risk tools."
+    },
+    {
+      "id": "policy_audit_logging",
+      "name": "Comprehensive Audit Logging Policy",
+      "type": "compliance",
+      "enforcement": "strict",
+      "description": "Requires all agent actions to be logged with full context for audit trail. Mandatory for agents accessing confidential data."
+    },
+    {
+      "id": "policy_model_governance",
+      "name": "Model Usage Governance Policy",
+      "type": "model_governance",
+      "enforcement": "advisory",
+      "description": "Guidelines for model selection, versioning, and deprecation. Requires model risk assessment before production deployment."
+    }
+  ],
+  "agent_policy_bindings": [
+    {
+      "agent_id": "agent_simple",
+      "policy_id": "policy_data_access"
+    },
+    {
+      "agent_id": "agent_simple",
+      "policy_id": "policy_audit_logging"
+    },
+    {
+      "agent_id": "agent_medium",
+      "policy_id": "policy_data_access"
+    },
+    {
+      "agent_id": "agent_medium",
+      "policy_id": "policy_rate_limiting"
+    }
+  ]
+}

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Governance Graph Builder — Agent Governance Dashboard">
+    <title>Governance Graph Builder — Agent Governance Dashboard</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- vis.js -->
+    <script type="text/javascript" src="https://unpkg.com/vis-network@9.1.6/standalone/umd/vis-network.min.js"></script>
+
+    <!-- App Styles -->
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div id="app">
+        <!-- HEADER BAR -->
+        <header class="header-bar">
+            <div class="header-left">
+                <span class="app-icon">🔮</span>
+                <h1 class="app-title">Governance Graph Builder</h1>
+            </div>
+            <div class="header-right">
+                <button id="btn-upload-config" class="btn btn-secondary">
+                    <i class="fa-solid fa-file-upload"></i> Upload Config
+                </button>
+                <button id="btn-reload" class="btn btn-secondary">
+                    <i class="fa-solid fa-arrows-rotate"></i> Reload Data
+                </button>
+                <a href="/docs" target="_blank" class="btn btn-text">API Docs <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+            </div>
+        </header>
+
+        <!-- STATS BAR -->
+        <section class="stats-bar">
+            <div class="stat-card" id="stat-users">
+                <div class="stat-icon user"><i class="fa-solid fa-users"></i></div>
+                <div class="stat-info">
+                    <span class="stat-value">0</span>
+                    <span class="stat-label">Users</span>
+                </div>
+            </div>
+            <div class="stat-card" id="stat-agents">
+                <div class="stat-icon agent"><i class="fa-solid fa-robot"></i></div>
+                <div class="stat-info">
+                    <span class="stat-value">0</span>
+                    <span class="stat-label">Agents</span>
+                </div>
+                <div class="badge-warning hidden" id="orphan-badge" title="Orphan Agents Detected!">
+                    <i class="fa-solid fa-triangle-exclamation"></i> <span class="orphan-count">0</span>
+                </div>
+            </div>
+            <div class="stat-card" id="stat-models">
+                <div class="stat-icon model"><i class="fa-solid fa-brain"></i></div>
+                <div class="stat-info">
+                    <span class="stat-value">0</span>
+                    <span class="stat-label">Models</span>
+                </div>
+            </div>
+            <div class="stat-card" id="stat-tools">
+                <div class="stat-icon tool"><i class="fa-solid fa-wrench"></i></div>
+                <div class="stat-info">
+                    <span class="stat-value">0</span>
+                    <span class="stat-label">Tools</span>
+                </div>
+            </div>
+            <div class="stat-card" id="stat-datasources">
+                <div class="stat-icon datasource"><i class="fa-solid fa-database"></i></div>
+                <div class="stat-info">
+                    <span class="stat-value">0</span>
+                    <span class="stat-label">Data Sources</span>
+                </div>
+            </div>
+            <div class="stat-card" id="stat-policies">
+                <div class="stat-icon policy"><i class="fa-solid fa-shield-halved"></i></div>
+                <div class="stat-info">
+                    <span class="stat-value">0</span>
+                    <span class="stat-label">Policies</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- MAIN LAYOUT -->
+        <main class="main-content">
+            <!-- QUERY PANEL -->
+            <aside class="query-panel">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-magnifying-glass"></i> Query Engine</h2>
+                </div>
+                
+                <div class="query-controls">
+                    <div class="form-group">
+                        <label for="query-type">Query Type</label>
+                        <div class="select-wrapper">
+                            <select id="query-type">
+                                <option value="agent-tools">Agent Tools</option>
+                                <option value="model-agents">Model Agents</option>
+                                <option value="datasource-agents">DataSource Agents</option>
+                                <option value="orphan-agents">Orphan Agents</option>
+                                <option value="blast-radius">Blast Radius 💥</option>
+                            </select>
+                            <i class="fa-solid fa-chevron-down select-icon"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group" id="query-input-group">
+                        <label for="query-target" id="query-target-label">Target ID</label>
+                        <input type="text" id="query-target" placeholder="Select node or enter ID...">
+                    </div>
+                    
+                    <button id="btn-execute-query" class="btn btn-primary w-full">
+                        Execute Query
+                    </button>
+                </div>
+
+                <div class="query-results-container">
+                    <h3>Results</h3>
+                    <div id="query-results" class="results-area">
+                        <div class="empty-state">Run a query to see results</div>
+                    </div>
+                </div>
+
+                <div class="legend">
+                    <h3>Legend</h3>
+                    <div class="legend-grid">
+                        <div class="legend-item"><span class="color-dot user"></span>User</div>
+                        <div class="legend-item"><span class="color-dot agent"></span>Agent</div>
+                        <div class="legend-item"><span class="color-dot model"></span>Model</div>
+                        <div class="legend-item"><span class="color-dot tool"></span>Tool</div>
+                        <div class="legend-item"><span class="color-dot datasource"></span>DataSource</div>
+                        <div class="legend-item"><span class="color-dot policy"></span>Policy</div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- GRAPH AREA -->
+            <section class="graph-area">
+                <div id="graph-container"></div>
+                <div id="loading-overlay" class="loading-overlay">
+                    <div class="spinner"></div>
+                    <span>Initializing Graph...</span>
+                </div>
+            </section>
+        </main>
+
+        <!-- DETAIL PANEL -->
+        <div id="detail-panel" class="detail-panel hidden">
+            <div class="detail-header">
+                <div class="detail-title">
+                    <span id="detail-badge" class="type-badge">Type</span>
+                    <h3 id="detail-name">Node Name</h3>
+                </div>
+                <button id="btn-close-details" class="btn-icon"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="detail-content">
+                <div class="detail-grid" id="detail-attributes">
+                    <!-- Attributes injected here via JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONFIG UPLOAD MODAL -->
+    <div id="upload-modal" class="modal hidden">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Upload Agent Configuration</h2>
+                <button id="btn-close-modal" class="btn-icon"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div id="drop-zone" class="drop-zone">
+                    <i class="fa-solid fa-cloud-arrow-up drop-icon"></i>
+                    <p>Drag and drop config JSON here</p>
+                    <p class="text-muted">or paste below</p>
+                </div>
+                <textarea id="config-textarea" placeholder="Paste your JSON configuration here..." rows="8"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-ingest" class="btn btn-primary w-full">Ingest Configuration</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- TOAST CONTAINER -->
+    <div id="toast-container" class="toast-container"></div>
+    <!-- App Logic -->
+    <script src="/static/app.js"></script>
+</body>
+</html>

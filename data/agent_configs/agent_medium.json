@@ -1,0 +1,81 @@
+{
+  "agent": {
+    "id": "agent_medium",
+    "name": "Customer Support Agent",
+    "version": "2.1.0",
+    "description": "Handles customer tickets, emails, and CRM queries",
+    "status": "active"
+  },
+  "owner": {
+    "id": "user_bob",
+    "name": "Bob Martinez",
+    "role": "Support Lead",
+    "department": "Customer Success"
+  },
+  "models": [
+    {
+      "id": "model_claude3",
+      "name": "Claude 3 Sonnet",
+      "provider": "Anthropic",
+      "version": "3.0",
+      "parameters": "70B"
+    }
+  ],
+  "tools": [
+    {
+      "id": "tool_ticket_lookup",
+      "name": "Ticket Lookup",
+      "type": "query",
+      "permissions": "read",
+      "risk_level": "low"
+    },
+    {
+      "id": "tool_email_sender",
+      "name": "Email Sender",
+      "type": "communication",
+      "permissions": "write",
+      "risk_level": "medium"
+    },
+    {
+      "id": "tool_crm_query",
+      "name": "CRM Query",
+      "type": "query",
+      "permissions": "read",
+      "risk_level": "medium"
+    }
+  ],
+  "data_sources": [
+    {
+      "id": "ds_customer_db",
+      "name": "Customer Database",
+      "type": "postgresql",
+      "sensitivity": "confidential",
+      "owner": "data_engineering"
+    },
+    {
+      "id": "ds_ticket_db",
+      "name": "Support Ticket DB",
+      "type": "postgresql",
+      "sensitivity": "internal",
+      "owner": "support_ops"
+    }
+  ],
+  "tool_data_access": [
+    {
+      "tool_id": "tool_ticket_lookup",
+      "datasource_id": "ds_ticket_db"
+    },
+    {
+      "tool_id": "tool_crm_query",
+      "datasource_id": "ds_customer_db"
+    },
+    {
+      "tool_id": "tool_email_sender",
+      "datasource_id": "ds_customer_db"
+    }
+  ],
+  "policies": [
+    "policy_data_access",
+    "policy_rate_limiting"
+  ]
+}

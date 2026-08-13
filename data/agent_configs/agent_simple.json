@@ -1,0 +1,52 @@
+{
+  "agent": {
+    "id": "agent_simple",
+    "name": "SimpleChat Bot",
+    "version": "1.0.0",
+    "description": "A basic conversational chatbot for FAQ handling",
+    "status": "active"
+  },
+  "owner": {
+    "id": "user_alice",
+    "name": "Alice Chen",
+    "role": "ML Engineer",
+    "department": "AI Platform"
+  },
+  "models": [
+    {
+      "id": "model_gpt4",
+      "name": "GPT-4",
+      "provider": "OpenAI",
+      "version": "4.0",
+      "parameters": "1.76T"
+    }
+  ],
+  "tools": [
+    {
+      "id": "tool_websearch",
+      "name": "Web Search",
+      "type": "retrieval",
+      "permissions": "read",
+      "risk_level": "low"
+    }
+  ],
+  "data_sources": [
+    {
+      "id": "ds_knowledge_base",
+      "name": "Company Knowledge Base",
+      "type": "vector_db",
+      "sensitivity": "internal",
+      "owner": "knowledge_team"
+    }
+  ],
+  "tool_data_access": [
+    {
+      "tool_id": "tool_websearch",
+      "datasource_id": "ds_knowledge_base"
+    }
+  ],
+  "policies": [
+    "policy_data_access",
+    "policy_audit_logging"
+  ]
+}

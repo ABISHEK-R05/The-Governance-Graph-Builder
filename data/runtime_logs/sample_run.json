@@ -1,0 +1,80 @@
+{
+  "runs": [
+    {
+      "run_id": "run_001",
+      "agent_id": "agent_simple",
+      "timestamp": "2024-01-15T10:30:00Z",
+      "tool_invocations": [
+        {
+          "tool_id": "tool_websearch",
+          "timestamp": "2024-01-15T10:30:05Z",
+          "status": "success",
+          "duration_ms": 1250
+        }
+      ]
+    },
+    {
+      "run_id": "run_002",
+      "agent_id": "agent_medium",
+      "timestamp": "2024-01-15T11:00:00Z",
+      "tool_invocations": [
+        {
+          "tool_id": "tool_ticket_lookup",
+          "timestamp": "2024-01-15T11:00:02Z",
+          "status": "success",
+          "duration_ms": 340
+        },
+        {
+          "tool_id": "tool_crm_query",
+          "timestamp": "2024-01-15T11:00:05Z",
+          "status": "success",
+          "duration_ms": 520
+        },
+        {
+          "tool_id": "tool_email_sender",
+          "timestamp": "2024-01-15T11:00:10Z",
+          "status": "success",
+          "duration_ms": 890
+        }
+      ]
+    },
+    {
+      "run_id": "run_003",
+      "agent_id": "agent_complex",
+      "timestamp": "2024-01-15T14:00:00Z",
+      "tool_invocations": [
+        {
+          "tool_id": "tool_sql_executor",
+          "timestamp": "2024-01-15T14:00:03Z",
+          "status": "success",
+          "duration_ms": 2100
+        },
+        {
+          "tool_id": "tool_data_pipeline",
+          "timestamp": "2024-01-15T14:00:15Z",
+          "status": "success",
+          "duration_ms": 15000
+        },
+        {
+          "tool_id": "tool_chart_generator",
+          "timestamp": "2024-01-15T14:01:00Z",
+          "status": "success",
+          "duration_ms": 3200
+        },
+        {
+          "tool_id": "tool_slack_notifier",
+          "timestamp": "2024-01-15T14:01:30Z",
+          "status": "success",
+          "duration_ms": 450
+        },
+        {
+          "tool_id": "tool_websearch",
+          "timestamp": "2024-01-15T14:02:00Z",
+          "status": "failure",
+          "duration_ms": 5000,
+          "error": "timeout"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "agent": {
+    "id": "agent_complex",
+    "name": "Analytics Orchestrator",
+    "version": "3.0.0-beta",
+    "description": "Multi-model agent for complex data analytics, reporting, and automated insights",
+    "status": "active"
+  },
+  "owner": {
+    "id": "user_carol",
+    "name": "Carol Zhang",
+    "role": "Data Science Lead",
+    "department": "Analytics"
+  },
+  "additional_owners": [
+    {
+      "id": "user_dave",
+      "name": "Dave Wilson",
+      "role": "VP Engineering",
+      "department": "Engineering"
+    }
+  ],
+  "models": [
+    {
+      "id": "model_gpt4",
+      "name": "GPT-4",
+      "provider": "OpenAI",
+      "version": "4.0",
+      "parameters": "1.76T"
+    },
+    {
+      "id": "model_gemini",
+      "name": "Gemini Pro",
+      "provider": "Google",
+      "version": "1.5",
+      "parameters": "unknown"
+    }
+  ],
+  "tools": [
+    {
+      "id": "tool_sql_executor",
+      "name": "SQL Executor",
+      "type": "execution",
+      "permissions": "read_write",
+      "risk_level": "high"
+    },
+    {
+      "id": "tool_chart_generator",
+      "name": "Chart Generator",
+      "type": "visualization",
+      "permissions": "write",
+      "risk_level": "low"
+    },
+    {
+      "id": "tool_data_pipeline",
+      "name": "Data Pipeline Runner",
+      "type": "orchestration",
+      "permissions": "execute",
+      "risk_level": "high"
+    },
+    {
+      "id": "tool_slack_notifier",
+      "name": "Slack Notifier",
+      "type": "communication",
+      "permissions": "write",
+      "risk_level": "low"
+    },
+    {
+      "id": "tool_websearch",
+      "name": "Web Search",
+      "type": "retrieval",
+      "permissions": "read",
+      "risk_level": "low"
+    }
+  ],
+  "data_sources": [
+    {
+      "id": "ds_analytics_warehouse",
+      "name": "Analytics Data Warehouse",
+      "type": "bigquery",
+      "sensitivity": "highly_confidential",
+      "owner": "data_platform"
+    },
+    {
+      "id": "ds_customer_db",
+      "name": "Customer Database",
+      "type": "postgresql",
+      "sensitivity": "confidential",
+      "owner": "data_engineering"
+    },
+    {
+      "id": "ds_metrics_store",
+      "name": "Real-time Metrics Store",
+      "type": "timeseries_db",
+      "sensitivity": "internal",
+      "owner": "sre_team"
+    },
+    {
+      "id": "ds_knowledge_base",
+      "name": "Company Knowledge Base",
+      "type": "vector_db",
+      "sensitivity": "internal",
+      "owner": "knowledge_team"
+    }
+  ],
+  "tool_data_access": [
+    {
+      "tool_id": "tool_sql_executor",
+      "datasource_id": "ds_analytics_warehouse"
+    },
+    {
+      "tool_id": "tool_sql_executor",
+      "datasource_id": "ds_customer_db"
+    },
+    {
+      "tool_id": "tool_data_pipeline",
+      "datasource_id": "ds_analytics_warehouse"
+    },
+    {
+      "tool_id": "tool_data_pipeline",
+      "datasource_id": "ds_metrics_store"
+    },
+    {
+      "tool_id": "tool_websearch",
+      "datasource_id": "ds_knowledge_base"
+    }
+  ],
+  "policies": []
+}
